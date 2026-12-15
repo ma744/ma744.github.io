@@ -1,2 +1,5 @@
-# Ignore WebStorm settings
+# JetBrains settings
 .idea
+
+# Local validation tools
+node_modules/

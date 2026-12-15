@@ -2,35 +2,39 @@ name: Validate HTML and CSS
 
 on:
   pull_request:
+  push:
+    branches: [gh-pages]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 26
+          persist-credentials: false
+
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.x'
+          check-latest: true
+          package-manager-cache: false
+
+      - name: Install validation tools
+        run: npm ci --prefix .github/ci --ignore-scripts --no-fund
 
       - name: Validate HTML with Nu Html Checker
-        run: npx --yes vnu-jar --skip-non-html --errors-only .
+        run: java -jar .github/ci/node_modules/vnu-jar/build/dist/vnu.jar --skip-non-html --errors-only .
 
       - name: Validate CSS with Stylelint
-        run: |
-          npm init -y
-          npm install --no-save stylelint@16 stylelint-config-standard@36
-
-          cat > .stylelintrc.ci.json <<'EOF'
-          {
-            "extends": ["stylelint-config-standard"]
-          }
-          EOF
-
-          npx stylelint "css/**/*.css" --config .stylelintrc.ci.json
-
-
-
+        run: .github/ci/node_modules/.bin/stylelint "css/**/*.css" --config .github/ci/stylelint.config.json
